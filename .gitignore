@@ -1,0 +1,41 @@
+# Data files (too large for GitHub)
+data_parquet/
+dataset/
+
+# Large output files
+output/*.pkl
+output/*.parquet
+output/candidate_pairs*.tsv
+
+# Keep these in output/
+!output/matching_results.tsv
+!output/lgbm_model.txt
+!output/model_config.pkl
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Misc
+*.log
+*.tmp
