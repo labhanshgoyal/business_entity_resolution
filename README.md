@@ -1,4 +1,4 @@
-# 🏢 Business Entity Resolution — Amazon ML Challenge 2026
+# 🏢 Business Entity Resolution
 
 > **Matching noisy business records across 3 independent data sources at scale (12.5M+ entities)**
 
