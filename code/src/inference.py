@@ -7,7 +7,11 @@ import pandas as pd
 import numpy as np
 import lightgbm as lgb
 from collections import defaultdict, Counter
-import time, os, pickle, gc, sys
+import time
+import os
+import pickle
+import gc
+import sys
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
@@ -118,7 +122,7 @@ if __name__ == "__main__":
         pool_idx = {eid: i for i, eid in enumerate(p_eid)}
 
         # ── Build blocking indices (NO K4 — saves 60% of time) ──
-        print(f"  Building indices (no K4)...")
+        print("  Building indices (no K4)...")
         t0 = time.time()
 
         k1 = defaultdict(set)
@@ -344,4 +348,4 @@ if __name__ == "__main__":
     cand_df.to_csv(cand_path, sep="\t", index=False)
     print(f"  candidate_pairs_v2.tsv -- {len(cand_df):,} rows")
 
-    print(f"\nDone! Rename matching_results_v2.tsv -> matching_results.tsv and upload.")
+    print("\nDone! Rename matching_results_v2.tsv -> matching_results.tsv and upload.")

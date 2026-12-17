@@ -6,7 +6,11 @@ Run from student_resource/:  python -u code/business_entity_resolution/src/merge
 import pandas as pd
 import numpy as np
 import lightgbm as lgb
-import pickle, os, time, gc, sys
+import pickle
+import os
+import time
+import gc
+import sys
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
@@ -179,4 +183,4 @@ if __name__ == "__main__":
     print(f"  Avg matches: {n_counts[n_counts>0].mean():.1f}")
     print(f"  Added {added:,} new matches from K7 embeddings")
     print(f"\n  Saved: {out_path}")
-    print(f"  Rename to matching_results.tsv and upload!")
+    print("  Rename to matching_results.tsv and upload!")
