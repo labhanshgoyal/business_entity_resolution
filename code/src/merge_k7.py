@@ -5,91 +5,18 @@ Run from student_resource/:  python -u code/business_entity_resolution/src/merge
 """
 import pandas as pd
 import numpy as np
-import jellyfish
 import lightgbm as lgb
-import pickle, os, time, gc
-from collections import Counter
+import pickle, os, time, gc, sys
+from pathlib import Path
 
-BASE = r"c:\Users\labha\OneDrive\Desktop\Amazon ML Challenge\student_resource"
-DATA = os.path.join(BASE, "data_parquet")
-OUT  = os.path.join(BASE, "output")
-
-T_KEEP = 0.90
-T_TOP  = 0.90
-MAX_MATCHES = 10
-
-# ── Feature functions (same as inference) ──
-def token_jaccard(a, b):
-    sa, sb = set(a.split()), set(b.split())
-    if not sa or not sb: return 0.0
-    return len(sa & sb) / len(sa | sb)
-
-def char3_jaccard(a, b):
-    sa = set(a.split()) if a else set()
-    sb = set(b.split()) if b else set()
-    if not sa or not sb: return 0.0
-    return len(sa & sb) / len(sa | sb)
-
-def containment_fwd(a, b):
-    sa, sb = set(a.split()), set(b.split())
-    return len(sa & sb) / len(sa) if sa else 0.0
-
-def containment_rev(a, b):
-    sa, sb = set(a.split()), set(b.split())
-    return len(sa & sb) / len(sb) if sb else 0.0
-
-def safe_jw(a, b):
-    if not a or not b: return 0.0
-    return jellyfish.jaro_winkler_similarity(a, b)
-
-def addr_long_overlap(a, b):
-    sa = set(t for t in a.split() if len(t) >= 5)
-    sb = set(t for t in b.split() if len(t) >= 5)
-    if not sa or not sb: return 0.0
-    return len(sa & sb) / len(sa | sb)
-
-def compute_features(s1_vals, c_vals, list_size):
-    (s1_nc, s1_nn, s1_addr, s1_trig, s1_post, s1_street, s1_phone,
-     s1_ae, s1_lf, s1_country) = s1_vals
-    (c_nc, c_nn, c_addr, c_trig, c_post, c_street, c_phone,
-     c_ae, c_lf, c_eid, c_domain, c_devan) = c_vals
-
-    len_s1, len_c = len(s1_nc), len(c_nc)
-    either_empty = bool(s1_ae) or bool(c_ae) or s1_addr == "" or c_addr == ""
-    both_postal = bool(s1_post) and bool(c_post)
-    both_street = bool(s1_street) and bool(c_street)
-
-    return [
-        token_jaccard(s1_nc, c_nc),
-        char3_jaccard(s1_trig, c_trig),
-        safe_jw(s1_nc, c_nc),
-        safe_jw(s1_nn, c_nn),
-        containment_fwd(s1_nc, c_nc),
-        containment_rev(s1_nc, c_nc),
-        int(s1_nc == c_nc and s1_nc != ""),
-        int(s1_phone == c_phone and s1_phone != ""),
-        abs(len_s1 - len_c),
-        (min(len_s1,len_c)/max(len_s1,len_c) if max(len_s1,len_c)>0 else 1.0),
-        0.0 if either_empty else token_jaccard(s1_addr, c_addr),
-        0.0 if either_empty else addr_long_overlap(s1_addr, c_addr),
-        int(either_empty),
-        int(both_postal and s1_post == c_post),
-        int(both_postal),
-        int(both_street and s1_street == c_street),
-        int(both_street),
-        2 if c_eid.startswith("S2-") else 3,
-        0 if s1_country=="US" else (1 if s1_country=="India" else 2),
-        int(bool(c_domain)),
-        int(bool(c_devan)),
-        int(s1_lf == c_lf),
-        list_size,
-    ]
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+from config import DATA_DIR as DATA, OUT_DIR as OUT, MODEL_PATH, T_KEEP, T_TOP, MAX_MATCHES
+from common import compute_pair_features
 
 
 if __name__ == "__main__":
-    # ── Load model ──
     print("Loading model...")
-    model = lgb.Booster(model_file=os.path.join(OUT, "lgbm_model.txt"))
+    model = lgb.Booster(model_file=str(MODEL_PATH))
 
     # ── Load v2 results ──
     print("Loading v2 results...")
@@ -197,7 +124,7 @@ if __name__ == "__main__":
             c_vals = (p_nc[pi], p_nn[pi], p_ad[pi], p_tr[pi],
                       p_po[pi], p_st[pi], p_ph[pi], p_ae[pi], p_lf[pi],
                       p_eid[pi], p_dom[pi], p_dev[pi])
-            feat_matrix.append(compute_features(s1_vals, c_vals, list_size))
+            feat_matrix.append(compute_pair_features(s1_vals, c_vals, list_size))
             valid_new.append(cid)
 
         if not feat_matrix:

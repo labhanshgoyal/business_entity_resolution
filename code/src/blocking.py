@@ -5,27 +5,13 @@ No GPU needed. Needs ~12-16 GB RAM.
 """
 import pandas as pd
 import numpy as np
-import unicodedata
 from collections import defaultdict, Counter
 import time, os, pickle, sys
+from pathlib import Path
 
-# ═══════════════════════════════════════════
-#  PATHS — change if your layout differs
-# ═══════════════════════════════════════════
-BASE = r"c:\Users\labha\OneDrive\Desktop\Amazon ML Challenge\student_resource"
-DATA = os.path.join(BASE, "data_parquet")
-OUT  = os.path.join(BASE, "output")
-os.makedirs(OUT, exist_ok=True)
-
-# ═══════════════════════════════════════════
-#  CONSTANTS
-# ═══════════════════════════════════════════
-STOPLIST = {"hotel", "india", "indian", "services", "solutions", "enterprise",
-            "enterprises", "trading", "international", "group", "store", "shop",
-            "pvt", "private", "limited", "inc", "llc", "corporation",
-            "france", "consulting", "associates", "management", "technologies",
-            "tech", "global", "digital", "properties", "investments", "partners",
-            "shri", "smt", "sri"}
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+from config import DATA_DIR as DATA, OUT_DIR as OUT
+from common import STOPLIST, strip_accents, nospaces
 
 K1_CAP, K1B_CAP, K2_CAP, K3_CAP, K4_CAP, K5_CAP, K6_CAP = 50, 50, 30, 40, 40, 25, 30
 TOTAL_CAP = 150
@@ -47,17 +33,6 @@ def query(index, key, cap):
     if not key: return set()
     hits = index.get(key, set())
     return set(list(hits)[:cap]) if len(hits) > cap else set(hits)
-
-
-def strip_accents(text):
-    """Remove accents: 'rétail' → 'retail'"""
-    nfkd = unicodedata.normalize("NFKD", text)
-    return "".join(ch for ch in nfkd if not unicodedata.combining(ch))
-
-
-def nospaces(name_core):
-    """Remove spaces + strip accents: 'prime money' → 'primemoney', 'rétail' → 'retail'"""
-    return strip_accents(name_core.replace(" ", ""))
 
 
 def k2_key(name_core, postal, street_no):

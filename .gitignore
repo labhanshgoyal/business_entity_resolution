@@ -39,3 +39,8 @@ desktop.ini
 # Misc
 *.log
 *.tmp
+
+.venv/
+venv/
+data_raw/
+mlruns/

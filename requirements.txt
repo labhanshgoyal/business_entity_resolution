@@ -1,0 +1,19 @@
+# Core ML & Data
+pandas>=2.0
+numpy>=1.24
+lightgbm>=4.0
+jellyfish>=1.0
+pyarrow>=12.0
+
+# Hybrid Retrieval & Index
+duckdb>=1.0
+faiss-cpu>=1.8
+sentence-transformers>=2.6
+
+# API, UI & Dev
+fastapi>=0.110
+uvicorn[standard]>=0.27
+streamlit>=1.32
+mlflow>=2.11
+pytest>=8.0
+ruff>=0.3

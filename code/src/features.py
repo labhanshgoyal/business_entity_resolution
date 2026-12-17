@@ -6,108 +6,15 @@ No GPU needed. ~10-20 min.
 """
 import pandas as pd
 import numpy as np
-import jellyfish
 from collections import defaultdict
-import time, os, pickle
+import time, os, pickle, sys
+from pathlib import Path
 
-# ═══════════════════════════════════════════
-#  PATHS
-# ═══════════════════════════════════════════
-BASE = r"c:\Users\labha\OneDrive\Desktop\Amazon ML Challenge\student_resource"
-DATA = os.path.join(BASE, "data_parquet")
-OUT  = os.path.join(BASE, "output")
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+from config import DATA_DIR as DATA, OUT_DIR as OUT
+from common import compute_pair_features
 
-# ═══════════════════════════════════════════
-#  SAMPLING CONFIG
-# ═══════════════════════════════════════════
 NEG_RATIO = 3  # 1 positive : 3 hard negatives
-
-
-# ═══════════════════════════════════════════
-#  FEATURE FUNCTIONS (optimized for raw strings, no pandas)
-# ═══════════════════════════════════════════
-def token_jaccard(a, b):
-    sa, sb = set(a.split()), set(b.split())
-    if not sa or not sb: return 0.0
-    return len(sa & sb) / len(sa | sb)
-
-def char3_jaccard(trig_a, trig_b):
-    sa = set(trig_a.split()) if trig_a else set()
-    sb = set(trig_b.split()) if trig_b else set()
-    if not sa or not sb: return 0.0
-    return len(sa & sb) / len(sa | sb)
-
-def containment_fwd(a, b):
-    sa, sb = set(a.split()), set(b.split())
-    if not sa: return 0.0
-    return len(sa & sb) / len(sa)
-
-def containment_rev(a, b):
-    sa, sb = set(a.split()), set(b.split())
-    if not sb: return 0.0
-    return len(sa & sb) / len(sb)
-
-def safe_jw(a, b):
-    if not a or not b: return 0.0
-    return jellyfish.jaro_winkler_similarity(a, b)
-
-def addr_long_overlap(a, b):
-    sa = set(t for t in a.split() if len(t) >= 5)
-    sb = set(t for t in b.split() if len(t) >= 5)
-    if not sa or not sb: return 0.0
-    return len(sa & sb) / len(sa | sb)
-
-
-def compute_features_fast(
-    s1_nc, s1_nn, s1_addr, s1_trig, s1_postal, s1_street, s1_phone,
-    s1_ae, s1_lf, s1_country,
-    c_nc, c_nn, c_addr, c_trig, c_postal, c_street, c_phone,
-    c_ae, c_lf, c_eid, c_domain, c_devan,
-    list_size
-):
-    """Compute all features from raw values (no pandas overhead)."""
-
-    # ── Name features ──
-    name_jw_core = safe_jw(s1_nc, c_nc)
-    name_jw_norm = safe_jw(s1_nn, c_nn)
-    name_tok_jac = token_jaccard(s1_nc, c_nc)
-    name_c3_jac  = char3_jaccard(s1_trig, c_trig)
-    name_cont_s1 = containment_fwd(s1_nc, c_nc)
-    name_cont_c  = containment_rev(s1_nc, c_nc)
-    name_exact   = int(s1_nc == c_nc and s1_nc != "")
-    phone_match  = int(s1_phone == c_phone and s1_phone != "")
-    len_s1, len_c = len(s1_nc), len(c_nc)
-    name_len_diff = abs(len_s1 - len_c)
-    name_len_rat  = min(len_s1, len_c) / max(len_s1, len_c) if max(len_s1, len_c) > 0 else 1.0
-
-    # ── Address features (3-way missing handling) ──
-    either_empty = bool(s1_ae) or bool(c_ae) or s1_addr == "" or c_addr == ""
-    addr_missing = int(either_empty)
-    addr_tok_jac = 0.0 if either_empty else token_jaccard(s1_addr, c_addr)
-    addr_long_ov = 0.0 if either_empty else addr_long_overlap(s1_addr, c_addr)
-
-    both_postal = bool(s1_postal) and bool(c_postal)
-    postal_comp = int(both_postal)
-    postal_match = int(both_postal and s1_postal == c_postal)
-
-    both_street = bool(s1_street) and bool(c_street)
-    street_comp = int(both_street)
-    street_match = int(both_street and s1_street == c_street)
-
-    # ── Metadata ──
-    cand_src = 2 if c_eid.startswith("S2-") else 3
-    country_cat = 0 if s1_country == "US" else (1 if s1_country == "India" else 2)
-    lf_match = int(s1_lf == c_lf)
-
-    return (
-        name_tok_jac, name_c3_jac, name_jw_core, name_jw_norm,
-        name_cont_s1, name_cont_c, name_exact, phone_match,
-        name_len_diff, name_len_rat,
-        addr_tok_jac, addr_long_ov, addr_missing,
-        postal_match, postal_comp, street_match, street_comp,
-        cand_src, country_cat, int(bool(c_domain)), int(bool(c_devan)),
-        lf_match, list_size
-    )
 
 
 FEAT_NAMES = [
@@ -266,15 +173,13 @@ if __name__ == "__main__":
         si = s1_idx[sid]
         pi = pool_idx[cid]
 
-        feats = compute_features_fast(
-            s1_nc[si], s1_nn[si], s1_addr[si], s1_trig[si],
-            s1_post[si], s1_stno[si], s1_phone[si],
-            s1_ae[si], s1_lf[si], s1_ctry[si],
-            p_nc[pi], p_nn[pi], p_addr[pi], p_trig[pi],
-            p_post[pi], p_stno[pi], p_phone[pi],
-            p_ae[pi], p_lf[pi], p_eid[pi], p_domain[pi], p_devan[pi],
-            list_sizes.get(sid, 0)
-        )
+        s1_vals = (s1_nc[si], s1_nn[si], s1_addr[si], s1_trig[si],
+                   s1_post[si], s1_stno[si], s1_phone[si],
+                   s1_ae[si], s1_lf[si], s1_ctry[si])
+        c_vals = (p_nc[pi], p_nn[pi], p_addr[pi], p_trig[pi],
+                  p_post[pi], p_stno[pi], p_phone[pi],
+                  p_ae[pi], p_lf[pi], p_eid[pi], p_domain[pi], p_devan[pi])
+        feats = compute_pair_features(s1_vals, c_vals, list_sizes.get(sid, 0))
 
         feat_array[row_i] = feats
         labels[row_i] = label
