@@ -6,12 +6,15 @@ No GPU needed. Needs ~12-16 GB RAM.
 import pandas as pd
 import numpy as np
 from collections import defaultdict, Counter
-import time, os, pickle, sys
+import time
+import os
+import pickle
+import sys
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 from config import DATA_DIR as DATA, OUT_DIR as OUT
-from common import STOPLIST, strip_accents, nospaces
+from common import STOPLIST, nospaces
 
 K1_CAP, K1B_CAP, K2_CAP, K3_CAP, K4_CAP, K5_CAP, K6_CAP = 50, 50, 30, 40, 40, 25, 30
 TOTAL_CAP = 150
@@ -325,8 +328,8 @@ if __name__ == "__main__":
                                sep="\t", index=False)
 
     total_pairs = sum(len(v) for v in all_candidates.values())
-    print(f"\n✅ Done!")
+    print("\n✅ Done!")
     print(f"   S1 entities: {len(all_candidates):,}")
     print(f"   Total pairs: {total_pairs:,}")
-    print(f"   Saved: output/all_candidates.pkl")
-    print(f"   Saved: output/candidate_pairs.tsv")
+    print("   Saved: output/all_candidates.pkl")
+    print("   Saved: output/candidate_pairs.tsv")

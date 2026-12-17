@@ -7,7 +7,10 @@ No GPU needed. ~10-20 min.
 import pandas as pd
 import numpy as np
 from collections import defaultdict
-import time, os, pickle, sys
+import time
+import os
+import pickle
+import sys
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
