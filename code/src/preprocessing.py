@@ -1,6 +1,4 @@
-import re
-import sys
-import shutil
+import re, sys, shutil
 from pathlib import Path
 import pandas as pd
 import jellyfish
