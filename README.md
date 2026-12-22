@@ -273,4 +273,4 @@ python -u code/src/merge_k7.py
 
 ## 📄 License
 
-This project was built for the Amazon ML Challenge 2026. The LightGBM model is MIT licensed.
+The LightGBM model is MIT licensed.
