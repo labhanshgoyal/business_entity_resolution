@@ -1,5 +1,4 @@
-import pickle
-import sys
+import pickle, sys
 from pathlib import Path
 import numpy as np
 import pandas as pd

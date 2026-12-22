@@ -1,5 +1,4 @@
-import random
-import sys
+import random, sys
 from pathlib import Path
 import pandas as pd
 
