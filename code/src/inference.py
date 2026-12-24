@@ -3,20 +3,23 @@ inference_v2.py — IMPROVED: No K4 (saves 3+ hours), higher caps, stricter thre
 Run from student_resource/:  python -u code/business_entity_resolution/src/inference_v2.py
 Expected time: ~2-3 hours locally.
 """
-import pandas as pd
-import numpy as np
-import lightgbm as lgb
-from collections import defaultdict, Counter
-import time
+import gc
 import os
 import pickle
-import gc
 import sys
+import time
+from collections import Counter, defaultdict
 from pathlib import Path
 
+import lightgbm as lgb
+import numpy as np
+import pandas as pd
+
 sys.path.append(str(Path(__file__).resolve().parents[1]))
-from config import DATA_DIR as DATA, OUT_DIR as OUT, MODEL_PATH, CONFIG_PATH, T_KEEP, T_TOP, MAX_MATCHES
-from common import STOPLIST, nospaces, compute_pair_features
+from common import STOPLIST, compute_pair_features, nospaces
+from config import CONFIG_PATH, MAX_MATCHES, MODEL_PATH, T_KEEP, T_TOP
+from config import DATA_DIR as DATA
+from config import OUT_DIR as OUT
 
 print("Loading model...")
 model = lgb.Booster(model_file=str(MODEL_PATH))

@@ -1,4 +1,5 @@
 import unicodedata
+
 import jellyfish
 
 STOPLIST = {

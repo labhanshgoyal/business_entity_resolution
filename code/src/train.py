@@ -1,13 +1,16 @@
-import pickle, sys
+import pickle
+import sys
 from pathlib import Path
+
+import lightgbm as lgb
 import numpy as np
 import pandas as pd
-import lightgbm as lgb
 from sklearn.model_selection import GroupShuffleSplit
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
-from config import OUT_DIR, MODEL_PATH, CONFIG_PATH
+from config import CONFIG_PATH, MODEL_PATH, OUT_DIR
 from features import FEAT_NAMES
+
 
 def macro_f05(s1_ids, probs, labels, t_top, t_keep):
     df = pd.DataFrame({"s1": s1_ids, "p": probs, "y": labels})

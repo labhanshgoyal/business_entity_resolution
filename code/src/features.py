@@ -4,18 +4,20 @@ Run AFTER blocking.py finishes.
 Run from student_resource/:  python code/business_entity_resolution/src/features.py
 No GPU needed. ~10-20 min.
 """
-import pandas as pd
-import numpy as np
-from collections import defaultdict
-import time
 import os
 import pickle
 import sys
+import time
+from collections import defaultdict
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
+
 sys.path.append(str(Path(__file__).resolve().parents[1]))
-from config import DATA_DIR as DATA, OUT_DIR as OUT
 from common import compute_pair_features
+from config import DATA_DIR as DATA
+from config import OUT_DIR as OUT
 
 NEG_RATIO = 3  # 1 positive : 3 hard negatives
 

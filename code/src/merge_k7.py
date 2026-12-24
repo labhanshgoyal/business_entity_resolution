@@ -3,20 +3,22 @@ merge_k7.py — Merge K7 embedding candidates with v2 results.
 Only processes NEW candidates not already in v2. Much faster than full re-run.
 Run from student_resource/:  python -u code/business_entity_resolution/src/merge_k7.py
 """
-import pandas as pd
-import numpy as np
-import lightgbm as lgb
-import pickle
-import os
-import time
 import gc
+import os
+import pickle
 import sys
+import time
 from pathlib import Path
 
-sys.path.append(str(Path(__file__).resolve().parents[1]))
-from config import DATA_DIR as DATA, OUT_DIR as OUT, MODEL_PATH, T_KEEP, T_TOP, MAX_MATCHES
-from common import compute_pair_features
+import lightgbm as lgb
+import numpy as np
+import pandas as pd
 
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+from common import compute_pair_features
+from config import DATA_DIR as DATA
+from config import MAX_MATCHES, MODEL_PATH, T_KEEP, T_TOP
+from config import OUT_DIR as OUT
 
 if __name__ == "__main__":
     print("Loading model...")
