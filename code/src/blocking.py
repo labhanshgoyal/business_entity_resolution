@@ -3,18 +3,20 @@ blocking.py — Multi-key blocking (K1-K5).
 Run from student_resource/:  python code/business_entity_resolution/src/blocking.py
 No GPU needed. Needs ~12-16 GB RAM.
 """
-import pandas as pd
-import numpy as np
-from collections import defaultdict, Counter
-import time
 import os
 import pickle
 import sys
+import time
+from collections import Counter, defaultdict
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
+
 sys.path.append(str(Path(__file__).resolve().parents[1]))
-from config import DATA_DIR as DATA, OUT_DIR as OUT
 from common import STOPLIST, nospaces
+from config import DATA_DIR as DATA
+from config import OUT_DIR as OUT
 
 K1_CAP, K1B_CAP, K2_CAP, K3_CAP, K4_CAP, K5_CAP, K6_CAP = 50, 50, 30, 40, 40, 25, 30
 TOTAL_CAP = 150

@@ -4,6 +4,11 @@
 
 [![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white)](https://python.org)
 [![LightGBM](https://img.shields.io/badge/LightGBM-4.0+-green?logo=microsoft)](https://lightgbm.readthedocs.io)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![FAISS](https://img.shields.io/badge/FAISS-Vector%20Search-orange)](https://github.com/facebookresearch/faiss)
+[![Streamlit](https://img.shields.io/badge/Streamlit-Demo%20UI-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io)
+[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](Dockerfile)
+[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
 ---
@@ -173,55 +178,101 @@ For the hardest cases (cross-script, DBA names, transliterations), we use **[par
 ```
 business entity resolution/
 ├── README.md                          # This file
+├── Dockerfile                         # Containerized FastAPI service
+├── pyproject.toml                     # pytest + ruff configuration
+├── requirements.txt                   # Full dependency list
+├── .gitattributes                     # Preserves LF endings for lgbm_model.txt
+├── .github/workflows/ci.yml           # GitHub Actions CI (ruff + pytest)
 ├── code/
-│   ├── config.py                      # Path configuration
-│   ├── requirements.txt               # Dependencies
-│   ├── README.md                      # Reproduction guide
+│   ├── config.py                      # Env-configurable paths & thresholds
+│   ├── api.py                         # FastAPI service (/, /health, /resolve, /resolve/batch)
+│   ├── ui.py                          # Streamlit interactive demo UI
 │   └── src/
+│       ├── common.py                  # Shared normalization, similarity & 23-feature extractor
+│       ├── make_sample.py             # Generates small sample TSVs for local testing
+│       ├── preprocessing.py           # Raw TSV -> normalized parquet pipeline
 │       ├── blocking.py                # Multi-key blocking (K1-K6) for training
-│       ├── features.py                # 23-feature extraction pipeline
-│       ├── inference.py               # Test inference v1 (with K4 MinHash)
-│       ├── inference_v2.py            # Test inference v2 (improved, no K4)
-│       ├── merge_k7.py               # Merge K7 embedding candidates
-│       └── package.py                 # Submission zip builder
+│       ├── features.py                # Training pair sampling & feature extraction
+│       ├── train.py                   # LightGBM training (group split + F0.5 threshold tuning)
+│       ├── inference.py               # Batch test inference (K1-K6 + K8, dual threshold, cap=10)
+│       ├── index_store.py             # Hybrid DuckDB + FAISS index builder & retriever
+│       └── merge_k7.py                # Merge K7 embedding candidates with batch results
+├── tests/
+│   └── test_core.py                   # Unit & model smoke tests
 ├── output/
-│   ├── matching_results.tsv           # Final predicted matches
-│   ├── candidate_pairs.tsv            # Blocking candidate set
 │   ├── lgbm_model.txt                 # Trained LightGBM model (5.3 MB)
-│   ├── model_config.pkl               # Threshold config
-│   ├── train_features.parquet         # Training features (797 MB)
-│   └── all_candidates.pkl             # Training blocking candidates
-├── data_parquet/                       # Preprocessed data (not in repo)
-└── utils/                             # Validation scripts
+│   └── model_config.pkl               # Feature list & threshold config
+└── utils/                             # Submission validation scripts
 ```
 
 ---
 
 ## 🚀 Quick Start
 
-### Prerequisites
+### 1. Setup
 
 ```bash
-pip install pandas numpy lightgbm jellyfish pyarrow
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1   # Windows (Linux/Mac: source .venv/bin/activate)
+pip install -r requirements.txt
 ```
 
-### Reproduce Results
+### 2. Run the Interactive Demo (Sample Data)
 
 ```bash
-# 1. Generate training blocking candidates
+# Build sample data -> normalized parquet -> DuckDB + FAISS index
+python code/src/make_sample.py
+python code/src/preprocessing.py
+python code/src/index_store.py
+
+# Terminal 1: start FastAPI server (Swagger UI at http://127.0.0.1:8000/docs)
+uvicorn api:app --app-dir code --port 8000
+
+# Terminal 2: launch Streamlit UI
+streamlit run code/ui.py
+```
+
+### 3. Run Full Batch Pipeline
+
+```bash
+python code/src/preprocessing.py
 python code/src/blocking.py
-
-# 2. Extract features for training pairs
 python code/src/features.py
+python code/src/train.py        # Writes output/lgbm_model.txt & output/model_config.pkl
+python -u code/src/inference.py
+python -u code/src/merge_k7.py  # Optional K7 embedding merge
+```
 
-# 3. Train model (on Kaggle GPU — see notebooks/)
-#    Outputs: output/lgbm_model.txt, output/model_config.pkl
+### 4. Tests, Lint & Docker
 
-# 4. Run test inference (~2-3 hours on CPU)
-python -u code/src/inference_v2.py
+```bash
+ruff check code/ tests/
+python -m pytest -v
 
-# 5. (Optional) Merge K7 embedding candidates
-python -u code/src/merge_k7.py
+docker build -t entity-resolution .
+docker run -p 8000:8000 entity-resolution
+```
+
+---
+
+## 🔌 API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/` | Service info & links to `/docs` and `/health` |
+| `GET` | `/health` | Health check, catalog size, model feature count |
+| `POST` | `/resolve` | Real-time single entity resolution with match scores & signals |
+| `POST` | `/resolve/batch` | Resolve multiple business records in one request |
+
+Example request (`POST /resolve`):
+
+```json
+{
+  "business_name": "Acme Cloud Private Limited 1",
+  "business_address": "42 MG Road Bengaluru 560001",
+  "country": "India",
+  "top_k": 20
+}
 ```
 
 ---
@@ -236,6 +287,7 @@ python -u code/src/merge_k7.py
 | **No K4 MinHash in v2** | K4 takes 60% of runtime but adds only ~3-5% recall. Dropping it cuts inference from 6h to 2.5h with minimal score impact |
 | **Numpy arrays over Pandas** | Feature engineering on 24M pairs optimized from 46 hours to ~35 minutes by avoiding `iterrows()` |
 | **Match cap = 10** | Training ground truth max = 11; uncapped v1 had entities with 104 matches (all false positives) |
+| **DuckDB + FAISS hybrid index** | Combines exact SQL `name_core` matching with semantic vector search in milliseconds with zero external DB server |
 
 ---
 
@@ -243,21 +295,23 @@ python -u code/src/merge_k7.py
 
 | Improvement | Expected Impact | Effort |
 |-------------|----------------|--------|
-| **K7 sentence embeddings** (FAISS + multilingual MiniLM) | +10-15% blocking recall | 2-3h on GPU |
+| **Scale K7 embeddings to full 12.5M catalog** (FAISS IVF/HNSW on GPU) | +10-15% blocking recall | 2-3h on GPU |
+| **Cross-encoder reranking** on borderline pairs (`0.50–0.92`) | Higher precision & recall | 2h |
+| **Graph / connected-components clustering** | Transitive match consistency | 2h |
 | **TF-IDF cosine similarity** as additional feature | Better model discrimination | 1h |
-| **Cross-source address normalization** | Catch address-only matches | 2h |
-| **Ensemble with XGBoost** | Slight model improvement | 1h |
-| **Active learning on hard negatives** | Better decision boundary | 3h |
+| **Per-country threshold calibration** | Better singleton precision on unseen countries | 1h |
 
 ---
 
 ## 🛠️ Tech Stack
 
 - **Language:** Python 3.10+
-- **ML Model:** LightGBM (MIT License, ~5 MB, well under 8B param limit)
+- **ML Model:** LightGBM (MIT License, ~5.3 MB, native `lgb.train` / `Booster`)
+- **Retrieval & Storage:** DuckDB + FAISS (`IndexFlatIP`) + `sentence-transformers` (`paraphrase-multilingual-MiniLM-L12-v2`)
+- **Serving & UI:** FastAPI, Uvicorn, Streamlit
 - **String Metrics:** Jellyfish (Jaro-Winkler, Double Metaphone)
-- **Embeddings (optional):** sentence-transformers + FAISS
 - **Data Processing:** Pandas, NumPy, PyArrow
+- **Testing, CI & Packaging:** pytest, ruff, GitHub Actions, Docker
 
 ---
 

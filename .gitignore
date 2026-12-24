@@ -44,3 +44,6 @@ desktop.ini
 venv/
 data_raw/
 mlruns/
+
+output/*.duckdb
+output/*.faiss

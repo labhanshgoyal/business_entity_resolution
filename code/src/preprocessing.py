@@ -1,11 +1,14 @@
-import re, sys, shutil
+import re
+import shutil
+import sys
 from pathlib import Path
-import pandas as pd
+
 import jellyfish
+import pandas as pd
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
-from config import ROOT, DATA_DIR
 from common import strip_accents
+from config import DATA_DIR, ROOT
 
 RAW_DIR = Path(ROOT / "data_raw")
 LEGAL = {"pvt", "private", "ltd", "limited", "inc", "llc", "corp", "corporation", "co", "llp", "gmbh", "sa", "sarl"}

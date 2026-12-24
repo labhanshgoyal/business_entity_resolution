@@ -1,8 +1,9 @@
 import pickle
-import numpy as np
+
 import lightgbm as lgb
-from config import MODEL_PATH, CONFIG_PATH
-from common import strip_accents, nospaces, jaccard, containment, compute_pair_features
+import numpy as np
+from common import compute_pair_features, containment, jaccard, nospaces, strip_accents
+from config import CONFIG_PATH, MODEL_PATH
 from preprocessing import parse_row
 from train import macro_f05
 

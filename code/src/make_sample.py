@@ -1,5 +1,7 @@
-import random, sys
+import random
+import sys
 from pathlib import Path
+
 import pandas as pd
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
@@ -24,7 +26,7 @@ def build_split(prefix: str, n: int = 60, with_gt: bool = True):
         tag = f"{bname} {i}"
         s1_id = f"S1-{prefix}{i:04d}"
         s1.append((s1_id, tag, baddr, ctry))
-        if i % 5 == 0:  # 20% singletons
+        if i % 6 == 0:  # ~17% singletons (spread across all base companies)
             gt.append((s1_id, ""))
             continue
         m2 = f"S2-{prefix}{i:04d}"
