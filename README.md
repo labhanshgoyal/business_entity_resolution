@@ -70,7 +70,7 @@ Raw TSVs (12.5M records)
 
 ## 🔑 Blocking Strategy
 
-The blocking stage is the most critical component — it determines the **recall ceiling** of the entire pipeline. We use 7 complementary blocking keys applied in priority order:
+The blocking stage is the most critical component — it determines the **recall ceiling** of the entire pipeline. We use 8 complementary blocking keys applied in priority order (with K7 powering live semantic retrieval in `index_store.py`):
 
 | Key | Strategy | What It Catches | Cap |
 |:---:|----------|-----------------|:---:|
@@ -80,13 +80,14 @@ The blocking stage is the most critical component — it determines the **recall
 | **K3** | Top 3 rarest name tokens | Shared distinctive words | 80 |
 | **K5** | Double Metaphone encoding | Phonetically similar names | 40 |
 | **K6** | Top 2 rarest address tokens | Same address, different name | 50 |
+| **K7** | Multilingual sentence embeddings (**FAISS**) | Cross-script, DBA names, transliterations | 20 |
 | **K8** | First 5 chars of name | Prefix-matching names | 40 |
 
 **Priority ordering** ensures high-confidence matches (K1 exact) are never displaced by fuzzy matches (K8 prefix). Total cap: **250 candidates** per entity.
 
-### Optional: K7 Sentence Embeddings
+### K7 Semantic Retrieval (FAISS + Multilingual MiniLM)
 
-For the hardest cases (cross-script, DBA names, transliterations), we use **[paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)** (384-dim) to embed `name + address` text and retrieve top-20 nearest neighbors via **FAISS**.
+For the hardest cases (cross-script, DBA names, transliterations), we embed `business_name + business_address` into 384-dim vectors using **[paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)** and retrieve top-20 nearest neighbors via **FAISS** (`IndexFlatIP` with normalized embeddings). Implemented live in `code/src/index_store.py` (hybridized with DuckDB exact `name_core` lookup) and merged into batch outputs via `code/src/merge_k7.py`.
 
 ---
 
